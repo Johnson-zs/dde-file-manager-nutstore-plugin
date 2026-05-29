@@ -32,11 +32,6 @@ public:
 
 private:
     /**
-     * Check if path has a child sync root
-     */
-    bool hasChildSyncRoot(const std::string& path) const;
-
-    /**
      * Create a menu action for a command
      */
     DFMEXT::DFMExtAction* createMenuAction(

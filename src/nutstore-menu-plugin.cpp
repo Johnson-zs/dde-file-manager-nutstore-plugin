@@ -4,8 +4,8 @@
 #include <dfm-extension/menu/dfmextmenuproxy.h>
 #include <dfm-extension/menu/dfmextaction.h>
 
-#include <iostream>
 #include <filesystem>
+#include <iostream>
 
 namespace fs = std::filesystem;
 
@@ -69,8 +69,11 @@ DFMEXT::DFMExtAction* NutstoreMenuPlugin::createMenuAction(
     action->setText(text);
     action->setIcon(icon);
 
-    action->registerTriggered([command, path](DFMEXT::DFMExtAction*, bool) {
+    action->registerTriggered([text, command, path](DFMEXT::DFMExtAction*, bool) {
         auto& core = NutstoreCore::instance();
+        std::cerr << "nutstore: menu triggered: " << text
+                  << " command=" << command
+                  << " path=" << path << std::endl;
         if (core.isDaemonConnected()) {
             auto cmd = CommandClient::createCommand(
                 nullptr, false, nullptr,
@@ -78,30 +81,12 @@ DFMEXT::DFMExtAction* NutstoreMenuPlugin::createMenuAction(
                 ARG_KEY_PATH, path.c_str(),
                 nullptr);
             core.commandClient().sendCommand(std::move(cmd));
+        } else {
+            std::cerr << "nutstore: menu command skipped because daemon is disconnected" << std::endl;
         }
     });
 
     return action;
-}
-
-// ============================================================================
-// Check if path has child sync roots
-// ============================================================================
-
-bool NutstoreMenuPlugin::hasChildSyncRoot(const std::string& path) const
-{
-    auto& core = NutstoreCore::instance();
-    auto roots = core.syncRoots();
-    std::string normalized = NutstoreCore::canonicalizePath(path);
-
-    for (const auto& root : roots) {
-        if (root.size() > normalized.size()
-            && root.compare(0, normalized.size(), normalized) == 0
-            && root[normalized.size()] == '/') {
-            return true;
-        }
-    }
-    return false;
 }
 
 // ============================================================================
@@ -138,79 +123,56 @@ bool NutstoreMenuPlugin::buildNormalMenu(DFMEXT::DFMExtMenu* main,
     auto submenu = m_proxy->createMenu();
     rootAction->setMenu(submenu);
 
-    // Determine context
-    std::string parentSyncRoot = core.findParentSyncRoot(filePath);
+    const std::string parentSyncRoot = core.findParentSyncRoot(filePath);
 
-    // Lazy submenu creation (on hover)
-    rootAction->registerHovered([this, filePath, isDir, parentSyncRoot](DFMEXT::DFMExtAction* action) {
-        if (!action->menu()->actions().empty())
-            return;
-
-        if (parentSyncRoot.empty()) {
-            // Outside any sync folder
-            if (isDir) {
-                // Sync Only for Me
-                action->menu()->addAction(
-                    createMenuAction("Sync Only for Me",
-                                     "nutstore-package",
-                                     CMD_CREATE_SANDBOX, filePath));
-
-                // Sync with Friends
-                action->menu()->addAction(
-                    createMenuAction("Sync with Friends",
-                                     "nutstore-group",
-                                     CMD_INVITE_FRIENDS, filePath));
-            }
-
-            // Upload to Nutstore (for any file)
-            action->menu()->addAction(
-                createMenuAction("Upload to Nutstore",
-                                 "nutstore-upload",
-                                 CMD_UPLOAD_FILES, filePath));
-
-        } else if (filePath == parentSyncRoot) {
-            // Root directory of a sync folder
-            // Properties
-            action->menu()->addAction(
-                createMenuAction("Properties",
-                                 "nutstore-small",
-                                 CMD_SHOW_PROPERTIES, filePath));
-
-            // Sync with Friends
-            action->menu()->addAction(
-                createMenuAction("Sync with Friends",
-                                 "nutstore-group",
-                                 CMD_INVITE_FRIENDS, filePath));
-
-        } else {
-            // Inside a sync folder (not root)
-            // Send by Email
-            action->menu()->addAction(
-                createMenuAction("Send by Email",
-                                 "nutstore-email",
-                                 CMD_SHARE_BY_EMAIL, filePath));
-
-            // Get Share Link
-            action->menu()->addAction(
-                createMenuAction("Get Share Link",
-                                 "nutstore-link",
-                                 CMD_PUBLISH_OBJ, filePath));
-
-            if (!isDir) {
-                // Browse File History (files only)
-                action->menu()->addAction(
-                    createMenuAction("Browse File History",
-                                     "nutstore-history",
-                                     CMD_BROWSE_FILE_HISTORY, filePath));
-            } else {
-                // Sync with Friends (directories only)
-                action->menu()->addAction(
-                    createMenuAction("Sync with Friends",
-                                     "nutstore-group",
-                                     CMD_INVITE_FRIENDS, filePath));
-            }
+    // Fix: create submenu entries during menu construction so DFM binds them to a valid scene.
+    if (parentSyncRoot.empty()) {
+        if (isDir) {
+            submenu->addAction(createMenuAction("Sync Only for Me",
+                                                "nutstore-package",
+                                                CMD_CREATE_SANDBOX,
+                                                filePath));
+            submenu->addAction(createMenuAction("Sync with Friends",
+                                                "nutstore-group",
+                                                CMD_INVITE_FRIENDS,
+                                                filePath));
         }
-    });
+
+        submenu->addAction(createMenuAction("Upload to Nutstore",
+                                            "nutstore-upload",
+                                            CMD_UPLOAD_FILES,
+                                            filePath));
+    } else if (filePath == parentSyncRoot) {
+        submenu->addAction(createMenuAction("Properties",
+                                            "nutstore-small",
+                                            CMD_SHOW_PROPERTIES,
+                                            filePath));
+        submenu->addAction(createMenuAction("Sync with Friends",
+                                            "nutstore-group",
+                                            CMD_INVITE_FRIENDS,
+                                            filePath));
+    } else {
+        submenu->addAction(createMenuAction("Send by Email",
+                                            "nutstore-email",
+                                            CMD_SHARE_BY_EMAIL,
+                                            filePath));
+        submenu->addAction(createMenuAction("Get Share Link",
+                                            "nutstore-link",
+                                            CMD_PUBLISH_OBJ,
+                                            filePath));
+
+        if (!isDir) {
+            submenu->addAction(createMenuAction("Browse File History",
+                                                "nutstore-history",
+                                                CMD_BROWSE_FILE_HISTORY,
+                                                filePath));
+        } else {
+            submenu->addAction(createMenuAction("Sync with Friends",
+                                                "nutstore-group",
+                                                CMD_INVITE_FRIENDS,
+                                                filePath));
+        }
+    }
 
     main->addAction(rootAction);
     return true;

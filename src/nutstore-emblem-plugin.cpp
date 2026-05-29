@@ -24,17 +24,19 @@ DFMEXT::DFMExtEmblem NutstoreEmblemPlugin::locationEmblemIcons(
         return emblem;
 
     auto& core = NutstoreCore::instance();
+    const std::string normalizedPath = NutstoreCore::canonicalizePath(filePath);
 
     // Quick check: is file in a sync directory?
-    if (!core.isInSyncDir(filePath))
+    if (!core.isInSyncDir(normalizedPath))
         return emblem;
 
     // Look up cached status
-    auto status = core.getStatus(filePath);
+    auto status = core.getStatus(normalizedPath);
 
-    // If not cached, show syncing and trigger background query
+    // Fix: unknown state should trigger an async query instead of showing a misleading syncing emblem.
     if (status == NutstoreCore::SyncStatus::Invalid) {
-        status = NutstoreCore::SyncStatus::Syncing;
+        core.ensureStatusQueried(normalizedPath);
+        return emblem;
     }
 
     // Create emblem

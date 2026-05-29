@@ -57,6 +57,11 @@ public:
      */
     bool isInSyncDir(const std::string& path) const;
 
+    /**
+     * Queue a status query when a sync item has not been resolved yet.
+     */
+    void ensureStatusQueried(const std::string& filePath);
+
     // --- Sync status cache ---
 
     enum class SyncStatus : int {
@@ -112,7 +117,6 @@ private:
     void handleRefreshStat(InputCommand* cmd);
     void handleRefreshNsRoot(InputCommand* cmd);
 
-    void scanSyncDirectory(const std::string& rootDir);
     void queryFileStatus(const std::string& filePath);
     void clearAll();
 

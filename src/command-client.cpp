@@ -9,6 +9,7 @@
 #include <netinet/in.h>
 #include <arpa/inet.h>
 #include <fcntl.h>
+#include <sys/select.h>
 
 #include <iostream>
 
@@ -276,8 +277,10 @@ bool CommandClient::tryConnect(int& sock)
             return false;
         }
 
-        ret = ::connect(sock, reinterpret_cast<struct sockaddr*>(&addr), sizeof(addr));
-        if (ret < 0) {
+        int connectError = 0;
+        socklen_t errorLen = sizeof(connectError);
+        if (::getsockopt(sock, SOL_SOCKET, SO_ERROR, &connectError, &errorLen) < 0
+            || connectError != 0) {
             ::close(sock);
             return false;
         }
@@ -406,9 +409,12 @@ void CommandClient::clientThread()
 
             // Process command
             CommandArgs response;
+            std::cerr << "nutstore: sending command: " << cmd->commandName << std::endl;
             bool ok = sendToDaemon(sock, cmd->commandName,
                                    cmd->commandArgs.empty() ? nullptr : &cmd->commandArgs,
                                    response);
+            std::cerr << "nutstore: command finished: " << cmd->commandName
+                      << " ok=" << ok << std::endl;
 
             if (ok) {
                 cmd->response = std::move(response);

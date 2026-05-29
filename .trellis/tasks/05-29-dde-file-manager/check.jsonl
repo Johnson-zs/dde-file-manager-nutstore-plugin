@@ -1,1 +1,3 @@
-{"_example": "Fill with {\"file\": \"<path>\", \"reason\": \"<why>\"}. Put spec/research files only — no code paths. Run `python3 .trellis/scripts/get_context.py --mode packages` to list available specs. Delete this line once real entries are added."}
+{"file": ".trellis/spec/backend/bug-fix-standards.md", "reason": "检查修复是否聚焦根因且没有扩大改动面。"}
+{"file": ".trellis/spec/backend/test-standards.md", "reason": "检查阶段需要确认已完成构建验证，并记录仍缺失的手工验证项。"}
+{"file": ".trellis/spec/review/code-review-standards.md", "reason": "回顾菜单和角标改动是否引入行为回退、线程问题或边界条件遗漏。"}

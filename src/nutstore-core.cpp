@@ -22,6 +22,19 @@ static const char* COMMAND_REFRESH_STAT = "refresh_stat";
 static const char* COMMAND_REFRESH_NS_ROOT = "refresh_ns_root";
 static const char* ARGUMENT_KEY_PATH = "path";
 
+static std::string stripScheme(const std::string& path)
+{
+    const size_t schemePos = path.find("://");
+    if (schemePos == std::string::npos)
+        return path;
+
+    const size_t firstSlash = path.find('/', schemePos + 3);
+    if (firstSlash == std::string::npos)
+        return path;
+
+    return path.substr(firstSlash);
+}
+
 // ============================================================================
 // Singleton
 // ============================================================================
@@ -117,6 +130,18 @@ bool NutstoreCore::isInSyncDir(const std::string& path) const
     return !findParentSyncRoot(path).empty();
 }
 
+void NutstoreCore::ensureStatusQueried(const std::string& filePath)
+{
+    const std::string normalized = canonicalizePath(filePath);
+    if (!isInSyncDir(normalized))
+        return;
+
+    if (getStatus(normalized) != SyncStatus::Invalid)
+        return;
+
+    queryFileStatus(normalized);
+}
+
 void NutstoreCore::addRootsChangedCallback(RootsChangedCallback callback)
 {
     m_rootsChangedCallbacks.push_back(std::move(callback));
@@ -171,14 +196,16 @@ bool NutstoreCore::isDaemonConnected() const
 
 std::string NutstoreCore::canonicalizePath(const std::string& path)
 {
+    const std::string localPath = stripScheme(path);
+
     try {
-        return fs::canonical(path).string();
+        return fs::canonical(localPath).string();
     } catch (...) {
         // Fallback: manual normalization
         std::vector<std::string> parts;
         std::string current;
-        for (size_t i = 0; i <= path.size(); ++i) {
-            if (i == path.size() || path[i] == '/') {
+        for (size_t i = 0; i <= localPath.size(); ++i) {
+            if (i == localPath.size() || localPath[i] == '/') {
                 if (current == "..") {
                     if (!parts.empty())
                         parts.pop_back();
@@ -187,7 +214,7 @@ std::string NutstoreCore::canonicalizePath(const std::string& path)
                 }
                 current.clear();
             } else {
-                current += path[i];
+                current += localPath[i];
             }
         }
         std::string result = "/";
@@ -247,13 +274,9 @@ void NutstoreCore::handleGetNsRootsResponse(NutstoreCommand* cmd)
         cb();
     }
 
-    // Start background scanning
-    std::thread([this]() {
-        auto roots = syncRoots();
-        for (const auto& root : roots) {
-            scanSyncDirectory(root);
-        }
-    }).detach();
+    // Fix: do not recursively pre-scan the whole sync tree here.
+    // The original Nautilus plugin queries on demand when files are actually displayed.
+    // Preloading every file floods the single command channel and delays menu actions.
 }
 
 void NutstoreCore::handleQueryStatResponse(NutstoreCommand* cmd)
@@ -318,47 +341,17 @@ void NutstoreCore::handleRefreshNsRoot(InputCommand* cmd)
     }
 }
 
-// ============================================================================
-// Background scanning
-// ============================================================================
-
-void NutstoreCore::scanSyncDirectory(const std::string& rootDir)
-{
-    if (!m_running)
-        return;
-
-    try {
-        std::cerr << "nutstore: scanning: " << rootDir << std::endl;
-
-        for (const auto& entry : fs::recursive_directory_iterator(rootDir)) {
-            if (!m_running)
-                break;
-
-            try {
-                std::string path = entry.path().string();
-                if (entry.is_regular_file() || entry.is_directory()) {
-                    queryFileStatus(canonicalizePath(path));
-                }
-            } catch (const fs::filesystem_error&) {
-                // Skip inaccessible files
-            }
-        }
-    } catch (const fs::filesystem_error& e) {
-        std::cerr << "nutstore: scan error: " << e.what() << std::endl;
-    }
-}
-
 void NutstoreCore::queryFileStatus(const std::string& filePath)
 {
+    if (!m_commandClient.isConnected())
+        return;
+
     {
         std::lock_guard<std::mutex> lock(m_pendingMutex);
         if (m_pendingQueries.count(filePath))
             return;
         m_pendingQueries.insert(filePath);
     }
-
-    if (!m_commandClient.isConnected())
-        return;
 
     auto cmd = CommandClient::createCommand(
         [this](NutstoreCommand* c) { handleQueryStatResponse(c); },
