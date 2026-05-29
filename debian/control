@@ -1,0 +1,19 @@
+Source: dfm-extension-nutstore
+Section: utils
+Priority: optional
+Maintainer: Zhang Sheng <zhangsheng@uniontech.com>
+Build-Depends: debhelper (>= 11),
+               cmake,
+               libdfm-extension-dev
+Standards-Version: 4.5.1
+
+Package: dfm-extension-nutstore
+Architecture: any
+Depends: ${shlibs:Depends}, ${misc:Depends}
+Description: Nutstore extension plugin for DDE File Manager
+ An extension plugin for DDE File Manager that integrates with Nutstore
+ (坚果云) cloud storage service.
+ .
+ Features:
+  - Sync status emblems (up-to-date, syncing, locked, read-only)
+  - Context menu actions (share, publish, browse history, upload)
