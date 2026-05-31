@@ -1,4 +1,4 @@
-Source: dfm-extension-nutstore
+Source: dde-file-manager-nutstore-plugin
 Section: utils
 Priority: optional
 Maintainer: Zhang Sheng <zhangsheng@uniontech.com>
@@ -7,7 +7,7 @@ Build-Depends: debhelper (>= 11),
                libdfm-extension-dev
 Standards-Version: 4.5.1
 
-Package: dfm-extension-nutstore
+Package: dde-file-manager-nutstore-plugin
 Architecture: any
 Depends: ${shlibs:Depends}, ${misc:Depends}
 Description: Nutstore extension plugin for DDE File Manager

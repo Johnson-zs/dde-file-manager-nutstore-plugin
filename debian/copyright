@@ -1,5 +1,5 @@
 Format: http://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
-Upstream-Name: dfm-extension-nutstore
+Upstream-Name: dde-file-manager-nutstore-plugin
 
 Files: *
 Copyright: 2026 Zhang Sheng
