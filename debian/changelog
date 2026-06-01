@@ -1,3 +1,9 @@
+dde-file-manager-nutstore-plugin (0.1.1) unstable; urgency=medium
+
+  * adapt gcc 8.3
+
+ -- Zhang Sheng <zhangsheng@uniontech.com>  Mon, 01 Jun 2026 09:29:28 +0800
+
 dde-file-manager-nutstore-plugin (0.1.0) unstable; urgency=medium
 
   * Initial Release.
