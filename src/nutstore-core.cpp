@@ -1,14 +1,13 @@
 #include "nutstore-core.h"
 
-#include <filesystem>
 #include <iostream>
 #include <algorithm>
 #include <cstring>
 
 #include <unistd.h>
 #include <dirent.h>
-
-namespace fs = std::filesystem;
+#include <limits.h>
+#include <stdlib.h>
 
 namespace nutstore {
 
@@ -198,32 +197,32 @@ std::string NutstoreCore::canonicalizePath(const std::string& path)
 {
     const std::string localPath = stripScheme(path);
 
-    try {
-        return fs::canonical(localPath).string();
-    } catch (...) {
-        // Fallback: manual normalization
-        std::vector<std::string> parts;
-        std::string current;
-        for (size_t i = 0; i <= localPath.size(); ++i) {
-            if (i == localPath.size() || localPath[i] == '/') {
-                if (current == "..") {
-                    if (!parts.empty())
-                        parts.pop_back();
-                } else if (current != "." && !current.empty()) {
-                    parts.push_back(std::move(current));
-                }
-                current.clear();
-            } else {
-                current += localPath[i];
+    char resolved[PATH_MAX];
+    if (realpath(localPath.c_str(), resolved))
+        return std::string(resolved);
+
+    // Fallback: manual normalization
+    std::vector<std::string> parts;
+    std::string current;
+    for (size_t i = 0; i <= localPath.size(); ++i) {
+        if (i == localPath.size() || localPath[i] == '/') {
+            if (current == "..") {
+                if (!parts.empty())
+                    parts.pop_back();
+            } else if (current != "." && !current.empty()) {
+                parts.push_back(std::move(current));
             }
+            current.clear();
+        } else {
+            current += localPath[i];
         }
-        std::string result = "/";
-        for (size_t i = 0; i < parts.size(); ++i) {
-            if (i > 0) result += "/";
-            result += parts[i];
-        }
-        return result;
     }
+    std::string result = "/";
+    for (size_t i = 0; i < parts.size(); ++i) {
+        if (i > 0) result += "/";
+        result += parts[i];
+    }
+    return result;
 }
 
 // ============================================================================

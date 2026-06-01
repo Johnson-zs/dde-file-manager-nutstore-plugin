@@ -4,10 +4,8 @@
 #include <dfm-extension/menu/dfmextmenuproxy.h>
 #include <dfm-extension/menu/dfmextaction.h>
 
-#include <filesystem>
 #include <iostream>
-
-namespace fs = std::filesystem;
+#include <sys/stat.h>
 
 namespace nutstore {
 
@@ -113,7 +111,8 @@ bool NutstoreMenuPlugin::buildNormalMenu(DFMEXT::DFMExtMenu* main,
         return false;
 
     std::string filePath = NutstoreCore::canonicalizePath(focusPath);
-    bool isDir = fs::is_directory(filePath);
+    struct stat st;
+    bool isDir = (stat(filePath.c_str(), &st) == 0 && S_ISDIR(st.st_mode));
 
     // Create root menu item "Nutstore"
     auto rootAction = m_proxy->createAction();
