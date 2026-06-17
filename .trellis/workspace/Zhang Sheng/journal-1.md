@@ -36,3 +36,36 @@
 ### Next Steps
 
 - None - task complete
+
+
+## Session 2: 修复 InputCommandServer UDP recvfrom 阻塞
+
+**Date**: 2026-06-17
+**Task**: 修复 InputCommandServer UDP recvfrom 阻塞
+**Branch**: `main`
+
+### Summary
+
+InputCommandServer serverThread 中 UDP socket 缺少 SO_RCVTIMEO，导致进程退出时 recvfrom 无限阻塞。补充接收超时 3s 作为兜底退出机制。
+
+### Main Changes
+
+(Add details)
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `0a1f344` | (see git log) |
+
+### Testing
+
+- [OK] (Add test results)
+
+### Status
+
+[OK] **Completed**
+
+### Next Steps
+
+- None - task complete
