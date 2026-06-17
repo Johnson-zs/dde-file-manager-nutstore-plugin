@@ -183,6 +183,7 @@ void InputCommandServer::serverThread()
         }
 
         struct timeval tv = {3, 0};
+        ::setsockopt(sock, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
         ::setsockopt(sock, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
 
         std::cerr << "nutstore: UDP input command server started" << std::endl;
