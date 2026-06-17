@@ -1,0 +1,3 @@
+{"file": "src/inputcmd-server.h", "reason": "need to understand InputCommandServer class structure"}
+{"file": "src/inputcmd-server.cpp", "reason": "the fix target: add SO_RCVTIMEO to UDP socket in serverThread()"}
+{"file": "src/nutstore-core.cpp", "reason": "verify shutdown() call chain to InputCommandServer::stop()"}
